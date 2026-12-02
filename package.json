@@ -4,8 +4,8 @@
   "description": "A simple landing page built with 11ty and Tailwind CSS",
   "scripts": {
     "serve": "cross-env ELEVENTY_ENV=dev eleventy --serve",
-    "deploy": "eleventy",
-    "deploy-pgs": "cross-env ELEVENTY_ENV=pages eleventy"
+    "deploy": "cross-env TAILWIND_MODE=build eleventy",
+    "deploy-pgs": "cross-env ELEVENTY_ENV=pages TAILWIND_MODE=build eleventy"
   },
   "author": "ttntm",
   "license": "MIT",
@@ -19,5 +19,8 @@
     "postcss": "^8.2.9",
     "postcss-import": "^14.0.0",
     "tailwindcss": "^2.0.4"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
   }
 }

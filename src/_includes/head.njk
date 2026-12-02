@@ -28,7 +28,7 @@
 <link rel="manifest" href="{{ env.baseUrl }}img/favicon/site.webmanifest">
 <title>{{ title or site.title }}</title>
 <link rel="stylesheet" href="{{ env.baseUrl }}css/page.css">
-{% if not isFront %}
+{% if not isFront and not skipNormalize %}
   <!-- include Normalize for regular text pages -->
   <link rel="stylesheet"  href="{{ env.baseUrl }}css/normalize.min.css">
 {% endif %}

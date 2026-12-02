@@ -1,0 +1,201 @@
+---
+layout: false
+permalink: /slides/index.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frassati Meeting Notes — Slides</title>
+  <meta name="description" content="Biweekly meeting agendas, event announcements, and talks for Frassati." />
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ env.baseUrl }}img/favicon/favicon-32x32.png" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #f8f6f3;
+      color: #1a1a1a;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .gallery-wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 56px 24px 80px;
+    }
+
+    .gallery-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid #e5e2dc;
+    }
+
+    .gallery-title {
+      font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: #1a1a1a;
+      margin: 0 0 6px;
+      letter-spacing: 0.01em;
+    }
+
+    .gallery-sub {
+      font-size: 14px;
+      color: #6b6b6b;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .gallery-sub:hover {
+      color: #1a1a1a;
+    }
+
+    .new-deck-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #dfdcd5;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .new-deck-btn:hover {
+      border-color: #bdb8ae;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .slides-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .slides-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .gallery-wrap {
+        padding: 36px 18px 60px;
+      }
+      .gallery-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .slides-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .deck-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      background: #ffffff;
+      border: 1px solid #e7e5e0;
+      border-radius: 10px;
+      padding: 22px 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    .deck-card:hover {
+      border-color: #c8c4bc;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      transform: translateY(-1px);
+    }
+
+    .deck-card-title {
+      font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.38;
+      color: #1a1a1a;
+      margin: 0 0 10px;
+    }
+
+    .deck-card-date {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #6b6b6b;
+      margin: 0;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 48px 20px;
+      text-align: center;
+      color: #6b6b6b;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-wrap">
+    <header class="gallery-header">
+      <div>
+        <h1 class="gallery-title">Frassati Meeting Notes</h1>
+        <a href="{{ env.baseUrl }}" class="gallery-sub">&larr; frassati.app</a>
+      </div>
+      <a href="{{ env.baseUrl }}slides/editor/" class="new-deck-btn">+ New Slide Deck</a>
+    </header>
+
+    <main id="slidesGrid" class="slides-grid">
+      <div class="empty-state">Loading slide decks…</div>
+    </main>
+  </div>
+
+  <script src="{{ env.baseUrl }}js/marked.umd.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-engine.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-store.js"></script>
+  <script>
+    (function () {
+      const BASE_URL = {{ env.baseUrl | dump | safe }};
+      const grid = document.getElementById('slidesGrid');
+      const escapeHtml = window.FrassatiSlides.escapeHtml;
+
+      function renderGrid(decks) {
+        if (!decks.length) {
+          grid.innerHTML = '<div class="empty-state">No slide decks yet.</div>';
+          return;
+        }
+
+        grid.innerHTML = decks
+          .map((deck) => {
+            const info = window.FrassatiSlides.summarizeDeck(deck);
+            const viewHref = BASE_URL + 'slides/view/?deck=' + encodeURIComponent(deck.slug);
+            const dateLabel = info.displayDate || deck.date || '';
+
+            return (
+              '<a href="' + viewHref + '" class="deck-card">' +
+                '<h2 class="deck-card-title">' + escapeHtml(info.title) + '</h2>' +
+                (dateLabel ? '<p class="deck-card-date">' + escapeHtml(dateLabel) + '</p>' : '') +
+              '</a>'
+            );
+          })
+          .join('');
+      }
+
+      window.FrassatiSlidesStore.loadAllDecks(BASE_URL).then(renderGrid);
+    })();
+  </script>
+</body>
+</html>

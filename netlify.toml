@@ -1,0 +1,9 @@
+[build]
+  command = "npm run deploy"
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/slides*"
+  to = "/.netlify/functions/slides:splat"
+  status = 200

@@ -1,0 +1,932 @@
+---
+layout: false
+permalink: /slides/editor/index.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slide Studio — Frassati</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ env.baseUrl }}img/favicon/favicon-32x32.png" />
+  <link rel="stylesheet" href="{{ env.baseUrl }}css/slides-theme.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8f6f3;
+      color: #1a1a1a;
+    }
+
+    .studio-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Studio Header */
+    .studio-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .studio-brand img {
+      height: 36px;
+      width: auto;
+    }
+
+    .studio-back {
+      color: #4b5563;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .studio-back:hover {
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    .studio-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-ghost {
+      background: #fff;
+      border-color: #d1d5db;
+      color: #374151;
+    }
+
+    .btn-ghost:hover {
+      border-color: #9ca3af;
+      background: #f9fafb;
+    }
+
+    .btn-danger {
+      background: #fff;
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+
+    .btn-danger:hover {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+
+    .btn-primary {
+      background: #1e2937;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #0f172a;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Main 2-Pane Split */
+    .studio-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(390px, 46%) 1fr;
+    }
+
+    @media (max-width: 960px) {
+      .studio-shell { height: auto; overflow: visible; }
+      .studio-body { grid-template-columns: 1fr; }
+    }
+
+    /* Left Editor Pane */
+    .editor-pane {
+      background: #ffffff;
+      border-right: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 22px;
+      gap: 14px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      gap: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #111827;
+      background: #fff;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: #383d3d;
+      box-shadow: 0 0 0 3px rgba(56, 61, 61, 0.1);
+    }
+
+    .cover-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      background: #f8f6f3;
+      border: 1px solid #e5e2dc;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #1a1a1a;
+      font-weight: 500;
+    }
+
+    /* Snippet Quick-Insert Toolbar */
+    .snippet-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #374151;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .chip-btn:hover {
+      background: #f3f1ec;
+      border-color: #c8c4bc;
+      color: #1a1a1a;
+    }
+
+    .chip-btn--upload {
+      background: #f3f1ec;
+      border-color: #d6d2c9;
+      color: #1a1a1a;
+    }
+
+    /* Notes Textarea + Dropzone */
+    .notes-wrap {
+      flex: 1;
+      min-height: 280px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .notes-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 280px;
+      resize: none;
+      padding: 14px 16px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 12px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1f2937;
+      background: #fcfcfd;
+    }
+
+    .notes-textarea:focus {
+      outline: none;
+      border-color: #383d3d;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(56, 61, 61, 0.08);
+    }
+
+    .notes-wrap.dragover .notes-textarea {
+      border-color: #383d3d;
+      background: #f8f6f3;
+    }
+
+    .helper-hint {
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.45;
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 9px 12px;
+      border: 1px solid #eef0f4;
+    }
+
+    /* Right Live Preview Pane */
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #e5e4dd;
+      color: #383d3d;
+      padding: 18px 24px;
+      gap: 14px;
+    }
+
+    .preview-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #575753;
+    }
+
+    .preview-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #d2d1c8;
+      color: #383d3d;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .preview-stage-box {
+      flex: 1;
+      min-height: 280px;
+      position: relative;
+    }
+
+    /* Filmstrip of all slides */
+    .filmstrip {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 6px 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .thumb-item {
+      width: 152px;
+      flex-shrink: 0;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 5px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1.5px solid transparent;
+      transition: all 0.15s;
+    }
+
+    .thumb-item:hover {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .thumb-item.active {
+      border-color: #383d3d;
+      background: #ffffff;
+    }
+
+    .thumb-canvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #f0f1eb;
+    }
+
+    .thumb-caption {
+      margin-top: 5px;
+      font-size: 11px;
+      color: #383d3d;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Password Modal */
+    .pw-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+
+    .pw-modal.open {
+      display: flex;
+    }
+
+    .pw-dialog {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 400px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+      z-index: 90;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div class="studio-brand">
+        <a href="{{ env.baseUrl }}slides/" class="studio-back">&larr; Slides</a>
+        <img src="{{ env.baseUrl }}img/brandmark.png" alt="Frassati" />
+        <div>
+          <div style="font-weight:700;font-size:15px;color:#111827">Frassati Slide Studio</div>
+          <div id="statusSub" style="font-size:12px;color:#6b7280">New Meeting Deck</div>
+        </div>
+      </div>
+
+      <div class="studio-actions">
+        <button type="button" id="deleteBtn" class="btn btn-danger" style="display:none">Delete</button>
+        <a id="presentBtn" href="{{ env.baseUrl }}slides/view/" target="_blank" class="btn btn-ghost" style="display:none">Open Presenter &nearr;</a>
+        <button type="button" id="publishBtn" class="btn btn-primary">Publish Slides</button>
+      </div>
+    </header>
+
+    <div class="studio-body">
+      <!-- Left: Zero-Friction Input -->
+      <section class="editor-pane">
+        <div class="meta-grid">
+          <div>
+            <label class="field-label" for="deckDate">Meeting Date</label>
+            <input id="deckDate" type="date" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label" for="deckTitle">Card Title <span style="font-weight:400;text-transform:none">(auto-filled if blank)</span></label>
+            <input id="deckTitle" type="text" class="field-input" placeholder="e.g. Pinnacles Hike & Trivia Prep" />
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="deckSubtitle">Cover Greeting / Subtitle <span style="font-weight:400;text-transform:none">(optional)</span></label>
+          <input id="deckSubtitle" type="text" class="field-input" placeholder="e.g. Hope you all had a great weekend!" />
+        </div>
+
+        <label class="cover-toggle">
+          <span>Automatically add branded Frassati cover slide</span>
+          <input id="autoCoverCheck" type="checkbox" checked style="width:17px;height:17px;accent-color:#1e2937" />
+        </label>
+
+        <div>
+          <span class="field-label">Quick Add Slide Block</span>
+          <div class="snippet-bar">
+            <button type="button" class="chip-btn" data-snippet="events">+ Upcoming Events</button>
+            <button type="button" class="chip-btn" data-snippet="twocol">+ When &amp; Where Cards</button>
+            <button type="button" class="chip-btn" data-snippet="schedule">+ Schedule Table</button>
+            <button type="button" class="chip-btn" data-snippet="roles">+ Volunteer Roles</button>
+            <button type="button" id="uploadFlyerBtn" class="chip-btn chip-btn--upload">+ Add Flyer / Photo</button>
+            <input id="flyerFileInput" type="file" accept="image/*" multiple hidden />
+          </div>
+        </div>
+
+        <div id="notesDropWrap" class="notes-wrap">
+          <textarea
+            id="deckMarkdown"
+            class="notes-textarea"
+            placeholder="Just type headings and bullet points! Every ## Heading starts a new slide automatically, and you can paste (Ctrl+V) or drag-and-drop flyers right here."
+          ></textarea>
+        </div>
+
+        <div class="helper-hint">
+          <strong>Zero formatting needed:</strong> Every <code>## Heading</code> starts a new slide automatically. Paste or drop an image alongside bullets to create a side-by-side split, or on its own slide for a full-screen event flyer. Long lists &amp; schedules scale automatically!
+        </div>
+      </section>
+
+      <!-- Right: Live 16:9 Slide Preview & Filmstrip -->
+      <section class="preview-pane">
+        <div class="preview-topbar">
+          <div>
+            Live Preview &middot; <strong id="slideCountLabel" style="color:#1a1a1a">1 slide</strong>
+          </div>
+          <span id="layoutBadge" class="preview-badge">Cover</span>
+        </div>
+
+        <div id="previewViewport" class="preview-stage-box fs-viewport">
+          <div id="previewStage" class="fs-stage-wrap"></div>
+        </div>
+
+        <div id="filmstrip" class="filmstrip"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Password Prompt Modal -->
+  <div id="pwModal" class="pw-modal">
+    <div class="pw-dialog">
+      <h3 style="margin:0 0 6px;font-size:18px;color:#111827">Enter Frassati Editor Password</h3>
+      <p style="margin:0 0 16px;font-size:13px;color:#6b7280">
+        Shared password for Frassati officers &amp; agenda helpers. Saved in this browser so you only enter it once.
+      </p>
+      <input
+        id="pwInput"
+        type="password"
+        class="field-input"
+        placeholder="Editor password"
+        style="margin-bottom:10px"
+      />
+      <p id="pwError" style="display:none;margin:0 0 10px;font-size:12px;color:#dc2626;font-weight:600"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+        <button type="button" id="pwCancelBtn" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="pwConfirmBtn" class="btn btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="{{ env.baseUrl }}js/marked.umd.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-engine.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-store.js"></script>
+  <script>
+    (function () {
+      const BASE_URL = {{ env.baseUrl | dump | safe }};
+      const params = new URLSearchParams(window.location.search);
+      let editingSlug = params.get('deck') || '';
+
+      const dateInput = document.getElementById('deckDate');
+      const titleInput = document.getElementById('deckTitle');
+      const subtitleInput = document.getElementById('deckSubtitle');
+      const autoCoverCheck = document.getElementById('autoCoverCheck');
+      const mdInput = document.getElementById('deckMarkdown');
+      const notesDropWrap = document.getElementById('notesDropWrap');
+      const uploadFlyerBtn = document.getElementById('uploadFlyerBtn');
+      const flyerFileInput = document.getElementById('flyerFileInput');
+
+      const previewViewport = document.getElementById('previewViewport');
+      const previewStage = document.getElementById('previewStage');
+      const filmstrip = document.getElementById('filmstrip');
+      const slideCountLabel = document.getElementById('slideCountLabel');
+      const layoutBadge = document.getElementById('layoutBadge');
+
+      const statusSub = document.getElementById('statusSub');
+      const publishBtn = document.getElementById('publishBtn');
+      const presentBtn = document.getElementById('presentBtn');
+      const deleteBtn = document.getElementById('deleteBtn');
+
+      const pwModal = document.getElementById('pwModal');
+      const pwInput = document.getElementById('pwInput');
+      const pwError = document.getElementById('pwError');
+      const pwCancelBtn = document.getElementById('pwCancelBtn');
+      const pwConfirmBtn = document.getElementById('pwConfirmBtn');
+      const toastEl = document.getElementById('toast');
+
+      let compiledSlides = [];
+      let activeSlideIdx = 0;
+
+      const SNIPPETS = {
+        events:
+          '## Upcoming Events\n\n' +
+          '- **First Friday Holy Hour:** This Friday, 7:00 PM at Saint Thomas More\n' +
+          '- **Saturday Hike:** 9:00 AM at trailhead\n' +
+          '- **Next Meeting:** Tuesday at 6:30 PM\n',
+        twocol:
+          '## Event Details\n\n' +
+          '##### 📅 When & Where\n' +
+          '- **Date:** Saturday, 6:00 PM\n' +
+          '- **Location:** The Los Gatos Priory\n\n' +
+          '##### 📋 The Plan\n' +
+          '- Dinner & refreshments provided\n' +
+          '- Games & socializing afterwards\n\n' +
+          'RSVP to event coordinator\n',
+        schedule:
+          '## Event Schedule\n\n' +
+          '| Time & Activity |\n' +
+          '| --- |\n' +
+          '| 4:30 PM: Arrival & setup |\n' +
+          '| 5:30 PM: Dinner served |\n' +
+          '| 6:30 PM: Main activity begins |\n' +
+          '| 8:30 PM: Wrap up & cleanup |\n',
+        roles:
+          '## Volunteer Signups\n\n' +
+          '- **Host & Announcements:** _TBD_\n' +
+          '- **Food & Refreshments:** _TBD_\n' +
+          '- **Marketing / Flyer:** _TBD_\n' +
+          '- **Setup & Teardown:** _TBD_\n',
+      };
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 3200);
+      }
+
+      function defaultStarterTemplate() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        dateInput.value = yyyy + '-' + mm + '-' + dd;
+        subtitleInput.value = 'Hope you all had a great weekend!';
+        mdInput.value =
+          '## Upcoming Events\n\n' +
+          '- **First Friday Devotions:** Friday evening\n' +
+          '- **Weekend Activity:** Details & carpool\n\n' +
+          '## Get Involved\n\n' +
+          '- Looking for volunteers to help with upcoming parish & Frassati events!\n';
+      }
+
+      function buildDraftDeck() {
+        const rawDate = dateInput.value || '';
+        const draft = {
+          slug: editingSlug || slugifyDraft(rawDate, titleInput.value),
+          date: rawDate,
+          displayDate: window.FrassatiSlides.formatDisplayDate(rawDate),
+          title: titleInput.value.trim(),
+          subtitle: subtitleInput.value.trim(),
+          autoCover: autoCoverCheck.checked,
+          markdown: mdInput.value,
+        };
+        const summary = window.FrassatiSlides.summarizeDeck(draft);
+        if (!draft.title) {
+          draft.title = summary.title;
+        }
+        return draft;
+      }
+
+      function slugifyDraft(dateStr, titleStr) {
+        const cleanTitle = String(titleStr || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 32);
+        if (dateStr && cleanTitle) return dateStr + '-' + cleanTitle;
+        if (dateStr) return dateStr;
+        return cleanTitle || 'deck-' + Date.now();
+      }
+
+      function renderLivePreview() {
+        const draft = buildDraftDeck();
+        compiledSlides = window.FrassatiSlides.compileDeck(draft, { baseUrl: BASE_URL });
+        if (activeSlideIdx >= compiledSlides.length) {
+          activeSlideIdx = Math.max(0, compiledSlides.length - 1);
+        }
+
+        slideCountLabel.textContent =
+          compiledSlides.length + (compiledSlides.length === 1 ? ' slide' : ' slides');
+
+        showPreviewSlide(activeSlideIdx);
+        renderFilmstrip();
+      }
+
+      function showPreviewSlide(idx) {
+        activeSlideIdx = Math.max(0, Math.min(compiledSlides.length - 1, idx));
+        const slideObj = compiledSlides[activeSlideIdx];
+        if (!slideObj) return;
+
+        layoutBadge.textContent = slideObj.layoutLabel;
+        previewStage.innerHTML = slideObj.html;
+        const sl = previewStage.querySelector('.fs-slide');
+        window.FrassatiSlides.fitSlideElement(sl);
+        window.FrassatiSlides.scaleViewport(previewViewport, 8);
+        previewStage.querySelectorAll('img').forEach((img) => {
+          if (!img.complete) {
+            img.addEventListener('load', () => window.FrassatiSlides.fitSlideElement(sl), { once: true });
+          }
+        });
+
+        filmstrip.querySelectorAll('.thumb-item').forEach((el, i) => {
+          el.classList.toggle('active', i === activeSlideIdx);
+        });
+      }
+
+      function renderFilmstrip() {
+        filmstrip.innerHTML = compiledSlides
+          .map((s, idx) => {
+            const active = idx === activeSlideIdx ? ' active' : '';
+            return (
+              '<div class="thumb-item' + active + '" data-idx="' + idx + '">' +
+                '<div class="thumb-canvas fs-viewport">' +
+                  '<div class="fs-stage-wrap" style="--fs-radius:0;--fs-shadow:none">' + s.html + '</div>' +
+                '</div>' +
+                '<div class="thumb-caption">' +
+                  '<span style="overflow:hidden;text-overflow:ellipsis">' +
+                    (idx + 1) + '. ' + window.FrassatiSlides.escapeHtml(s.title) +
+                  '</span>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        requestAnimationFrame(() => {
+          filmstrip.querySelectorAll('.thumb-item').forEach((item) => {
+            const vp = item.querySelector('.thumb-canvas');
+            const sl = item.querySelector('.fs-slide');
+            window.FrassatiSlides.fitSlideElement(sl);
+            window.FrassatiSlides.scaleViewport(vp, 0);
+            item.addEventListener('click', () => {
+              showPreviewSlide(Number(item.getAttribute('data-idx')));
+            });
+          });
+        });
+      }
+
+      // Insert text at cursor in textarea
+      function insertAtCursor(snippetText) {
+        const start = mdInput.selectionStart || 0;
+        const end = mdInput.selectionEnd || 0;
+        const before = mdInput.value.slice(0, start);
+        const after = mdInput.value.slice(end);
+        const prefix = before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
+        const nextVal = before + prefix + snippetText + after;
+        mdInput.value = nextVal;
+        const cursor = (before + prefix + snippetText).length;
+        mdInput.focus();
+        mdInput.setSelectionRange(cursor, cursor);
+        renderLivePreview();
+        activeSlideIdx = compiledSlides.length - 1;
+        showPreviewSlide(activeSlideIdx);
+      }
+
+      document.querySelectorAll('[data-snippet]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-snippet');
+          if (SNIPPETS[key]) insertAtCursor(SNIPPETS[key]);
+        });
+      });
+
+      // Ask for password only when needed (or when cached password was rejected)
+      function requestPassword(errorMessage) {
+        return new Promise((resolve) => {
+          pwInput.value = window.FrassatiSlidesStore.getSavedPassword();
+          if (errorMessage) {
+            pwError.textContent = errorMessage;
+            pwError.style.display = 'block';
+          } else {
+            pwError.style.display = 'none';
+          }
+          pwModal.classList.add('open');
+          setTimeout(() => pwInput.focus(), 30);
+
+          function cleanup() {
+            pwModal.classList.remove('open');
+            pwConfirmBtn.removeEventListener('click', onConfirm);
+            pwCancelBtn.removeEventListener('click', onCancel);
+            pwInput.removeEventListener('keydown', onKey);
+          }
+          function onConfirm() {
+            const val = pwInput.value.trim();
+            cleanup();
+            resolve(val || null);
+          }
+          function onCancel() {
+            cleanup();
+            resolve(null);
+          }
+          function onKey(e) {
+            if (e.key === 'Enter') onConfirm();
+            if (e.key === 'Escape') onCancel();
+          }
+          pwConfirmBtn.addEventListener('click', onConfirm);
+          pwCancelBtn.addEventListener('click', onCancel);
+          pwInput.addEventListener('keydown', onKey);
+        });
+      }
+
+      async function runProtectedAction(fn) {
+        let pw = window.FrassatiSlidesStore.getSavedPassword();
+        if (!pw) {
+          pw = await requestPassword('');
+          if (!pw) return null;
+        }
+        try {
+          return await fn(pw);
+        } catch (err) {
+          if (err && err.status === 401) {
+            window.FrassatiSlidesStore.setSavedPassword('');
+            const retryPw = await requestPassword('Incorrect password. Please try again.');
+            if (!retryPw) return null;
+            return await fn(retryPw);
+          }
+          throw err;
+        }
+      }
+
+      // Image upload handler (supports button picker, drag-and-drop, and Ctrl+V clipboard paste!)
+      async function handleImageFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith('image/'));
+        if (!files.length) return;
+
+        uploadFlyerBtn.textContent = 'Uploading…';
+        uploadFlyerBtn.disabled = true;
+        try {
+          for (const file of files) {
+            const uploadedUrl = await runProtectedAction((pw) =>
+              window.FrassatiSlidesStore.uploadImage(file, pw)
+            );
+            if (!uploadedUrl) break;
+            const label = (file.name || 'Flyer').replace(/\.[^.]+$/, '');
+            // If cursor is in empty space or user dropped a standalone flyer, insert cleanly
+            insertAtCursor('![' + label + '](' + uploadedUrl + ')\n');
+            showToast('Added image to slide!');
+          }
+        } catch (err) {
+          alert(err.message || 'Image upload failed');
+        } finally {
+          uploadFlyerBtn.textContent = '+ Add Flyer / Photo';
+          uploadFlyerBtn.disabled = false;
+          flyerFileInput.value = '';
+        }
+      }
+
+      uploadFlyerBtn.addEventListener('click', () => flyerFileInput.click());
+      flyerFileInput.addEventListener('change', (e) => handleImageFiles(e.target.files));
+
+      // Clipboard Ctrl+V image paste directly into notes!
+      mdInput.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const imgFiles = [];
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const f = item.getAsFile();
+            if (f) imgFiles.push(f);
+          }
+        }
+        if (imgFiles.length > 0) {
+          e.preventDefault();
+          handleImageFiles(imgFiles);
+        }
+      });
+
+      // Drag and drop onto notes area
+      notesDropWrap.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        notesDropWrap.classList.add('dragover');
+      });
+      notesDropWrap.addEventListener('dragleave', () => {
+        notesDropWrap.classList.remove('dragover');
+      });
+      notesDropWrap.addEventListener('drop', (e) => {
+        e.preventDefault();
+        notesDropWrap.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleImageFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Publish / Save Deck
+      publishBtn.addEventListener('click', async () => {
+        const draft = buildDraftDeck();
+        publishBtn.disabled = true;
+        const origLabel = publishBtn.textContent;
+        publishBtn.textContent = 'Publishing…';
+        try {
+          const saved = await runProtectedAction((pw) =>
+            window.FrassatiSlidesStore.saveDeck(draft, pw)
+          );
+          if (!saved) return;
+          editingSlug = saved.slug;
+          const nextUrl = BASE_URL + 'slides/editor/?deck=' + encodeURIComponent(saved.slug);
+          history.replaceState(null, '', nextUrl);
+          statusSub.textContent = 'Published · ' + saved.slug;
+          presentBtn.href = BASE_URL + 'slides/view/?deck=' + encodeURIComponent(saved.slug);
+          presentBtn.style.display = 'inline-flex';
+          deleteBtn.style.display = 'inline-flex';
+          showToast('Slides published! Ready to present.');
+        } catch (err) {
+          alert(err.message || 'Could not save slides');
+        } finally {
+          publishBtn.disabled = false;
+          publishBtn.textContent = origLabel;
+        }
+      });
+
+      deleteBtn.addEventListener('click', async () => {
+        if (!editingSlug) return;
+        if (!confirm('Delete this slide deck?')) return;
+        try {
+          const ok = await runProtectedAction((pw) =>
+            window.FrassatiSlidesStore.deleteDeck(editingSlug, pw)
+          );
+          if (ok) {
+            window.location.href = BASE_URL + 'slides/';
+          }
+        } catch (err) {
+          alert(err.message || 'Could not delete deck');
+        }
+      });
+
+      let debounceTimer = null;
+      [dateInput, titleInput, subtitleInput, mdInput].forEach((el) => {
+        el.addEventListener('input', () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(renderLivePreview, 80);
+        });
+      });
+      autoCoverCheck.addEventListener('change', renderLivePreview);
+
+      window.addEventListener('resize', () => {
+        window.FrassatiSlides.scaleViewport(previewViewport, 8);
+      });
+
+      async function init() {
+        if (editingSlug) {
+          statusSub.textContent = 'Loading deck…';
+          const existing = await window.FrassatiSlidesStore.loadDeckBySlug(editingSlug, BASE_URL);
+          if (existing) {
+            dateInput.value = existing.date || '';
+            titleInput.value = existing.title || '';
+            subtitleInput.value = existing.subtitle || '';
+            autoCoverCheck.checked = existing.autoCover !== false;
+            mdInput.value = existing.markdown || '';
+            statusSub.textContent = 'Editing · ' + existing.slug;
+            presentBtn.href = BASE_URL + 'slides/view/?deck=' + encodeURIComponent(existing.slug);
+            presentBtn.style.display = 'inline-flex';
+            deleteBtn.style.display = 'inline-flex';
+          } else {
+            defaultStarterTemplate();
+          }
+        } else {
+          defaultStarterTemplate();
+        }
+        renderLivePreview();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

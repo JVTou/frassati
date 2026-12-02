@@ -1,0 +1,530 @@
+---
+layout: false
+permalink: /slides/view/index.html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Present Slides — Frassati</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ env.baseUrl }}img/favicon/favicon-32x32.png" />
+  <link rel="stylesheet" href="{{ env.baseUrl }}css/slides-theme.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #f0f1eb;
+      color: #383d3d;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .viewer-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #f0f1eb;
+    }
+
+    /* Floating auto-hiding presenter toolbar */
+    .viewer-topbar {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 40;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.idle-cursor .viewer-topbar {
+      opacity: 0;
+    }
+
+    body.idle-cursor {
+      cursor: none;
+    }
+
+    .viewer-pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 61, 61, 0.14);
+      padding: 5px 8px;
+      border-radius: 999px;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .viewer-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #383d3d;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .viewer-btn:hover {
+      background: rgba(56, 61, 61, 0.08);
+      color: #000000;
+    }
+
+    .viewer-deck-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: #6b6b6b;
+      padding: 0 10px;
+      max-width: 340px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #stageViewport {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    #stageMount {
+      --fs-radius: 0px;
+      --fs-shadow: none;
+    }
+
+    /* Minimalist Reveal-style bottom-right chevrons */
+    .viewer-controls {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 40;
+    }
+
+    .chevron-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #51483d;
+      padding: 6px;
+      cursor: pointer;
+      opacity: 0.65;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .chevron-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    .chevron-btn[hidden] {
+      display: none;
+    }
+
+    .progress-track {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(0, 0, 0, 0.06);
+      z-index: 45;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #51483d;
+      transition: width 0.2s ease;
+    }
+
+    /* Slide Overview Grid Modal (Press G) */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(248, 246, 243, 0.97);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      padding: 28px 36px;
+      overflow-y: auto;
+      color: #1a1a1a;
+    }
+
+    .overview-modal.open {
+      display: flex;
+    }
+
+    .overview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e2dc;
+    }
+
+    .overview-title {
+      margin: 0;
+      font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+      font-size: 24px;
+      font-weight: 400;
+      color: #1a1a1a;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .overview-card {
+      background: #ffffff;
+      border: 1.5px solid #e5e2dc;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .overview-card:hover,
+    .overview-card.active {
+      border-color: #383d3d;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      transform: translateY(-2px);
+    }
+
+    .overview-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #f0f1eb;
+    }
+
+    .overview-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #6b6b6b;
+      margin-top: 8px;
+      padding: 0 2px;
+    }
+
+    @media print {
+      html, body {
+        overflow: visible;
+        height: auto;
+        background: #f0f1eb;
+      }
+      .viewer-shell, .viewer-topbar, .viewer-controls, .progress-track, .overview-modal {
+        display: none !important;
+      }
+      #printContainer {
+        display: block !important;
+      }
+    }
+    #printContainer {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewer-shell">
+    <div class="viewer-topbar">
+      <div class="viewer-pill-group">
+        <a class="viewer-btn" href="{{ env.baseUrl }}slides/">&larr; All Slides</a>
+        <span id="deckLabel" class="viewer-deck-label">Loading…</span>
+      </div>
+      <div class="viewer-pill-group">
+        <button type="button" id="overviewBtn" class="viewer-btn" title="Slide overview (G)">Grid (G)</button>
+        <a id="editLink" class="viewer-btn" href="{{ env.baseUrl }}slides/editor/">Edit</a>
+        <button type="button" id="fullscreenBtn" class="viewer-btn" title="Fullscreen (F)">Fullscreen (F)</button>
+      </div>
+    </div>
+
+    <div id="stageViewport" class="fs-viewport">
+      <div class="fs-stage-wrap" id="stageMount"></div>
+    </div>
+
+    <div class="viewer-controls">
+      <button type="button" id="prevBtn" class="chevron-btn" aria-label="Previous slide" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button type="button" id="nextBtn" class="chevron-btn" aria-label="Next slide" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Overview Grid -->
+  <div id="overviewModal" class="overview-modal">
+    <div class="overview-header">
+      <h2 class="overview-title">All Slides</h2>
+      <button type="button" id="closeOverviewBtn" class="viewer-btn" style="border:1px solid #dfdcd5;background:#fff">Close (Esc)</button>
+    </div>
+    <div id="overviewGrid" class="overview-grid"></div>
+  </div>
+
+  <!-- Print container so Ctrl+P exports crisp multi-page PDF -->
+  <div id="printContainer"></div>
+
+  <script src="{{ env.baseUrl }}js/marked.umd.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-engine.js"></script>
+  <script src="{{ env.baseUrl }}js/slides-store.js"></script>
+  <script>
+    (function () {
+      const BASE_URL = {{ env.baseUrl | dump | safe }};
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get('deck');
+
+      const viewport = document.getElementById('stageViewport');
+      const stageMount = document.getElementById('stageMount');
+      const deckLabel = document.getElementById('deckLabel');
+      const editLink = document.getElementById('editLink');
+      const progressFill = document.getElementById('progressFill');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const closeOverviewBtn = document.getElementById('closeOverviewBtn');
+      const printContainer = document.getElementById('printContainer');
+
+      let slides = [];
+      let currentIndex = 0;
+      let idleTimer = null;
+
+      function readHashSlide() {
+        const m = window.location.hash.match(/^#\/?(\d+)$/);
+        return m ? Math.max(0, parseInt(m[1], 10) - 1) : 0;
+      }
+
+      function showSlide(idx) {
+        if (!slides.length) return;
+        currentIndex = Math.max(0, Math.min(slides.length - 1, idx));
+        stageMount.innerHTML = slides[currentIndex].html;
+        const slideEl = stageMount.querySelector('.fs-slide');
+        window.FrassatiSlides.fitSlideElement(slideEl);
+        stageMount.querySelectorAll('img').forEach((img) => {
+          if (!img.complete) {
+            img.addEventListener('load', () => window.FrassatiSlides.fitSlideElement(slideEl), { once: true });
+          }
+        });
+
+        prevBtn.hidden = currentIndex <= 0;
+        nextBtn.hidden = currentIndex >= slides.length - 1;
+
+        const pct = slides.length <= 1 ? 0 : (currentIndex / (slides.length - 1)) * 100;
+        progressFill.style.width = pct + '%';
+        history.replaceState(null, '', currentIndex === 0 ? window.location.pathname + window.location.search : '#/' + (currentIndex + 1));
+      }
+
+      function fitStage() {
+        const isFs = Boolean(document.fullscreenElement);
+        viewport.classList.toggle('is-fullscreen', isFs);
+        window.FrassatiSlides.scaleViewport(viewport, 0);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function toggleOverview(force) {
+        const nextState = typeof force === 'boolean' ? force : !overviewModal.classList.contains('open');
+        overviewModal.classList.toggle('open', nextState);
+        if (nextState) renderOverview();
+      }
+
+      function renderOverview() {
+        overviewGrid.innerHTML = slides
+          .map((s, idx) => {
+            const active = idx === currentIndex ? ' active' : '';
+            return (
+              '<div class="overview-card' + active + '" data-idx="' + idx + '">' +
+                '<div class="overview-thumb fs-viewport">' +
+                  '<div class="fs-stage-wrap" style="--fs-radius:0;--fs-shadow:none">' + s.html + '</div>' +
+                '</div>' +
+                '<div class="overview-meta">' +
+                  '<span>' + (idx + 1) + '. ' + window.FrassatiSlides.escapeHtml(s.title) + '</span>' +
+                  '<span>' + window.FrassatiSlides.escapeHtml(s.layoutLabel) + '</span>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        requestAnimationFrame(() => {
+          overviewGrid.querySelectorAll('.overview-card').forEach((card) => {
+            const vp = card.querySelector('.overview-thumb');
+            const sl = card.querySelector('.fs-slide');
+            window.FrassatiSlides.fitSlideElement(sl);
+            window.FrassatiSlides.scaleViewport(vp, 0);
+            card.addEventListener('click', () => {
+              showSlide(Number(card.getAttribute('data-idx')));
+              toggleOverview(false);
+            });
+          });
+        });
+      }
+
+      function preparePrintSlides() {
+        printContainer.innerHTML = slides.map((s) => s.html).join('');
+        printContainer.querySelectorAll('.fs-slide').forEach((sl) => {
+          window.FrassatiSlides.fitSlideElement(sl);
+        });
+      }
+
+      window.addEventListener('resize', fitStage);
+      document.addEventListener('fullscreenchange', fitStage);
+      window.addEventListener('beforeprint', preparePrintSlides);
+
+      prevBtn.addEventListener('click', () => showSlide(currentIndex - 1));
+      nextBtn.addEventListener('click', () => showSlide(currentIndex + 1));
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+      overviewBtn.addEventListener('click', () => toggleOverview());
+      closeOverviewBtn.addEventListener('click', () => toggleOverview(false));
+
+      // Click left/right side of stage to advance
+      viewport.addEventListener('click', (e) => {
+        if (e.target.closest('a, button')) return;
+        const rect = viewport.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        if (relX < 0.25) showSlide(currentIndex - 1);
+        else if (relX > 0.75) showSlide(currentIndex + 1);
+      });
+
+      // Touch swipe support on phones/tablets
+      let touchStartX = null;
+      viewport.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      viewport.addEventListener('touchend', (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 45) {
+          if (dx < 0) showSlide(currentIndex + 1);
+          else showSlide(currentIndex - 1);
+        }
+      }, { passive: true });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (overviewModal.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key === 'g' || e.key === 'G') {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          showSlide(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+          e.preventDefault();
+          showSlide(currentIndex - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          showSlide(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          showSlide(slides.length - 1);
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        } else if (e.key === 'g' || e.key === 'G' || e.key === 'o' || e.key === 'O') {
+          e.preventDefault();
+          toggleOverview();
+        }
+      });
+
+      // Auto-hide top toolbar when mouse stays still
+      function resetIdle() {
+        document.body.classList.remove('idle-cursor');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!overviewModal.classList.contains('open')) {
+            document.body.classList.add('idle-cursor');
+          }
+        }, 2200);
+      }
+      document.addEventListener('mousemove', resetIdle);
+      document.body.classList.add('idle-cursor');
+
+      async function init() {
+        fitStage();
+        let deck = null;
+        if (slug) {
+          deck = await window.FrassatiSlidesStore.loadDeckBySlug(slug, BASE_URL);
+        } else {
+          const all = await window.FrassatiSlidesStore.loadAllDecks(BASE_URL);
+          deck = all[0] || null;
+        }
+
+        if (!deck) {
+          deckLabel.textContent = 'Deck not found';
+          stageMount.innerHTML =
+            '<div class="fs-slide fs-slide--cover">' +
+              '<div class="fs-cover-inner">' +
+                '<h1 class="fs-cover-brand" style="font-size:48px">Slide deck not found</h1>' +
+                '<p class="fs-cover-subtitle">Return to the Slides page to pick another deck or create one.</p>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        const info = window.FrassatiSlides.summarizeDeck(deck);
+        document.title = info.title + ' — Frassati';
+        deckLabel.textContent = (info.displayDate ? info.displayDate + ' · ' : '') + info.title;
+        editLink.href = BASE_URL + 'slides/editor/?deck=' + encodeURIComponent(deck.slug);
+
+        slides = window.FrassatiSlides.compileDeck(deck, { baseUrl: BASE_URL });
+        fitStage();
+        showSlide(readHashSlide());
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
