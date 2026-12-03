@@ -181,20 +181,6 @@ permalink: /slides/editor/index.html
       box-shadow: 0 0 0 3px rgba(56, 61, 61, 0.1);
     }
 
-    .cover-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 12px;
-      background: #f8f6f3;
-      border: 1px solid #e5e2dc;
-      border-radius: 10px;
-      font-size: 13px;
-      color: #1a1a1a;
-      font-weight: 500;
-    }
-
     /* Snippet Quick-Insert Toolbar */
     .snippet-bar {
       display: flex;
@@ -264,16 +250,6 @@ permalink: /slides/editor/index.html
       background: #f8f6f3;
     }
 
-    .helper-hint {
-      font-size: 12px;
-      color: #6b7280;
-      line-height: 1.45;
-      background: #f9fafb;
-      border-radius: 10px;
-      padding: 9px 12px;
-      border: 1px solid #eef0f4;
-    }
-
     /* Right Live Preview Pane */
     .preview-pane {
       display: flex;
@@ -291,17 +267,6 @@ permalink: /slides/editor/index.html
       justify-content: space-between;
       font-size: 13px;
       color: #575753;
-    }
-
-    .preview-badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.75);
-      border: 1px solid #d2d1c8;
-      color: #383d3d;
-      font-size: 12px;
-      font-weight: 500;
     }
 
     .preview-stage-box {
@@ -433,23 +398,18 @@ permalink: /slides/editor/index.html
             <input id="deckDate" type="date" class="field-input" />
           </div>
           <div>
-            <label class="field-label" for="deckTitle">Card Title <span style="font-weight:400;text-transform:none">(auto-filled if blank)</span></label>
+            <label class="field-label" for="deckTitle">Card Title</label>
             <input id="deckTitle" type="text" class="field-input" placeholder="e.g. Pinnacles Hike & Trivia Prep" />
           </div>
         </div>
 
         <div>
-          <label class="field-label" for="deckSubtitle">Cover Greeting / Subtitle <span style="font-weight:400;text-transform:none">(optional)</span></label>
+          <label class="field-label" for="deckSubtitle">Subtitle</label>
           <input id="deckSubtitle" type="text" class="field-input" placeholder="e.g. Hope you all had a great weekend!" />
         </div>
 
-        <label class="cover-toggle">
-          <span>Automatically add branded Frassati cover slide</span>
-          <input id="autoCoverCheck" type="checkbox" checked style="width:17px;height:17px;accent-color:#1e2937" />
-        </label>
-
         <div>
-          <span class="field-label">Quick Add Slide Block</span>
+          <span class="field-label">Slide Blocks</span>
           <div class="snippet-bar">
             <button type="button" class="chip-btn" data-snippet="events">+ Upcoming Events</button>
             <button type="button" class="chip-btn" data-snippet="twocol">+ When &amp; Where Cards</button>
@@ -464,22 +424,18 @@ permalink: /slides/editor/index.html
           <textarea
             id="deckMarkdown"
             class="notes-textarea"
-            placeholder="Just type headings and bullet points! Every ## Heading starts a new slide automatically, and you can paste (Ctrl+V) or drag-and-drop flyers right here."
+            placeholder="Every ## Heading starts a new slide automatically, and you can paste or drag-and-drop flyers here."
           ></textarea>
         </div>
 
-        <div class="helper-hint">
-          <strong>Zero formatting needed:</strong> Every <code>## Heading</code> starts a new slide automatically. Paste or drop an image alongside bullets to create a side-by-side split, or on its own slide for a full-screen event flyer. Long lists &amp; schedules scale automatically!
-        </div>
       </section>
 
       <!-- Right: Live 16:9 Slide Preview & Filmstrip -->
       <section class="preview-pane">
         <div class="preview-topbar">
           <div>
-            Live Preview &middot; <strong id="slideCountLabel" style="color:#1a1a1a">1 slide</strong>
+            Preview &middot; <strong id="slideCountLabel" style="color:#1a1a1a">1 slide</strong>
           </div>
-          <span id="layoutBadge" class="preview-badge">Cover</span>
         </div>
 
         <div id="previewViewport" class="preview-stage-box fs-viewport">
@@ -527,7 +483,6 @@ permalink: /slides/editor/index.html
       const dateInput = document.getElementById('deckDate');
       const titleInput = document.getElementById('deckTitle');
       const subtitleInput = document.getElementById('deckSubtitle');
-      const autoCoverCheck = document.getElementById('autoCoverCheck');
       const mdInput = document.getElementById('deckMarkdown');
       const notesDropWrap = document.getElementById('notesDropWrap');
       const uploadFlyerBtn = document.getElementById('uploadFlyerBtn');
@@ -537,7 +492,6 @@ permalink: /slides/editor/index.html
       const previewStage = document.getElementById('previewStage');
       const filmstrip = document.getElementById('filmstrip');
       const slideCountLabel = document.getElementById('slideCountLabel');
-      const layoutBadge = document.getElementById('layoutBadge');
 
       const statusSub = document.getElementById('statusSub');
       const publishBtn = document.getElementById('publishBtn');
@@ -553,6 +507,7 @@ permalink: /slides/editor/index.html
 
       let compiledSlides = [];
       let activeSlideIdx = 0;
+      let autoCoverEnabled = true;
 
       const SNIPPETS = {
         events:
@@ -615,7 +570,7 @@ permalink: /slides/editor/index.html
           displayDate: window.FrassatiSlides.formatDisplayDate(rawDate),
           title: titleInput.value.trim(),
           subtitle: subtitleInput.value.trim(),
-          autoCover: autoCoverCheck.checked,
+          autoCover: autoCoverEnabled,
           markdown: mdInput.value,
         };
         const summary = window.FrassatiSlides.summarizeDeck(draft);
@@ -655,7 +610,6 @@ permalink: /slides/editor/index.html
         const slideObj = compiledSlides[activeSlideIdx];
         if (!slideObj) return;
 
-        layoutBadge.textContent = slideObj.layoutLabel;
         previewStage.innerHTML = slideObj.html;
         const sl = previewStage.querySelector('.fs-slide');
         window.FrassatiSlides.fitSlideElement(sl);
@@ -896,7 +850,6 @@ permalink: /slides/editor/index.html
           debounceTimer = setTimeout(renderLivePreview, 80);
         });
       });
-      autoCoverCheck.addEventListener('change', renderLivePreview);
 
       window.addEventListener('resize', () => {
         window.FrassatiSlides.scaleViewport(previewViewport, 8);
@@ -910,7 +863,7 @@ permalink: /slides/editor/index.html
             dateInput.value = existing.date || '';
             titleInput.value = existing.title || '';
             subtitleInput.value = existing.subtitle || '';
-            autoCoverCheck.checked = existing.autoCover !== false;
+            autoCoverEnabled = existing.autoCover !== false;
             mdInput.value = existing.markdown || '';
             statusSub.textContent = 'Editing · ' + existing.slug;
             presentBtn.href = BASE_URL + 'slides/view/?deck=' + encodeURIComponent(existing.slug);
